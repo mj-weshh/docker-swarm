@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  app:
+    image: muhurawaweru/serverlessavengers-flashtans-app:latest
+    ports:
+      - "3000:3000"
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_USER: flashtans_user
+      MYSQL_PASSWORD: flashpass1234 
+      MYSQL_DB: flashtans_db
+      PORT: 3000
+    networks:
+      - flashtans-network
+    deploy:
+      replicas: 3
+      update_config:
+        parallelism: 1
+        delay: 10s
+      restart_policy:
+        condition: on-failure
+        max_attempts: 3
+    depends_on:
+      - mysql
+
+  mysql:
+    image: mysql:8.0
+    volumes:
+      - mysql_data:/var/lib/mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword123
+      MYSQL_DATABASE: flashtans_db
+      MYSQL_USER: flashtans_user
+      MYSQL_PASSWORD: flashpass1234
+    networks:
+      - flashtans-network
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      restart_policy:
+        condition: on-failure
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword123"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+networks:
+  flashtans-network:
+    driver: overlay
+    attachable: true
+
+volumes:
+  mysql_data:

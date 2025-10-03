@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  app:
+    # Using the image pushed to Docker Hub
+    image: muhurawaweru/serverlessavengers-flashtans-app:latest
+    ports:
+      - "3000:3000"
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_USER: flashtans_user
+      MYSQL_PASSWORD: flashpass1234
+      MYSQL_DB: flashtans_db
+      PORT: 3000
+    depends_on:
+      mysql:
+        condition: service_healthy  # Wait for the DB to be ready
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.0
+    volumes:
+      - mysql_data:/var/lib/mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword123
+      MYSQL_DATABASE: flashtans_db
+      MYSQL_USER: flashtans_user
+      MYSQL_PASSWORD: flashpass1234
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword123"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
